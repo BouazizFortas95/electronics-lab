@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+@theme {
+  --font-sans: 'Rubik Variable', 'Segoe UI', system-ui, sans-serif;
+  /* Named after the layers of a circuit board */
+  --color-mask: #0c5b41; --color-under: #083f2e; --color-trace: #1d7d5d; --color-pad: #e3b341; --color-silk: #f6faf7; --color-solder: #d5dcda;
+  --color-card: #ffffff; --color-ink: #10231c; --color-mute: #50655c; --color-line: #cfdad4; --color-wash: #e8efeb; --color-lit: #fff0c4;
+  --color-ok: #17764a; --color-bad: #b92c2c;
+}
+html, body, #root { height: 100%; overscroll-behavior: none; }
+body { margin: 0; background: var(--color-silk); color: var(--color-ink); font-family: var(--font-sans); font-weight: 400; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3 { text-wrap: balance; font-weight: 600; }
+[dir='rtl'] h1, [dir='rtl'] h2 { line-height: 1.35; }
+button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: 0.45; }
+:focus-visible { outline: 2.5px solid var(--color-mask); outline-offset: 2px; }
+.on-mask :focus-visible { outline-color: var(--color-pad); }
+/* Headings and dialogs only receive focus from code, so they need no ring. */
+[tabindex='-1']:focus-visible { outline: none; }
+* { scrollbar-width: thin; scrollbar-color: #9fb3aa transparent; }
+@layer components {
+  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-line bg-card px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-mute; }
+  .btn-main { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-mask px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-under; }
+  .btn-small { @apply inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded border border-line bg-card px-2.5 text-[13px] font-medium text-ink transition-colors hover:border-mute; }
+  .btn-mask { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-silk/35 px-3.5 py-1.5 text-sm font-medium text-silk transition-colors hover:border-silk/80; }
+  .icon-btn { @apply grid size-10 shrink-0 place-items-center rounded-md transition-colors hover:bg-wash; }
+  .on-mask .icon-btn { @apply text-silk hover:bg-under; }
+  .bar-btn { @apply grid size-11 shrink-0 place-items-center rounded-md text-silk transition-colors hover:bg-white/15 aria-pressed:bg-silk aria-pressed:text-ink; }
+  .chip { @apply inline-flex min-h-9 items-center justify-center rounded border border-line bg-card px-2.5 text-[13px] font-medium transition-colors hover:border-mask data-[hot=true]:border-pad data-[hot=true]:bg-lit; }
+  .slot { @apply inline-block min-h-8 max-w-full rounded border border-line bg-white px-1.5 text-[13px] font-medium text-ink; }
+  /* A menu is as wide as its present choice, not as its longest one. */
+  select.slot { field-sizing: content; }
+}
+.brick { border-inline-start: 5px solid var(--edge); border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px var(--color-line); }
+.brick[data-now='true'] > .row { background: var(--color-lit); }
+.tag { white-space: nowrap; border-radius: 4px; background: rgb(255 255 255 / 0.95); color: var(--color-ink); padding: 2px 8px 3px; font: 500 12px var(--font-sans); box-shadow: 0 1px 4px rgb(16 35 28 / 0.35); }
+.tag-at { position: absolute; left: 0; top: 0; will-change: transform; }
+.tag[data-want='true'] { background: var(--color-pad); }
+.tag[data-on='true'] { background: var(--color-mask); color: #fff; }
+.tag[data-dead='true'] { background: var(--color-bad); color: #fff; }
+input[type='range'] { accent-color: var(--color-mask); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.rise { animation: rise 0.22s ease-out; }
+/* The next free pad on the mission trace */
+@keyframes next { 50% { stroke-opacity: 0.15; } }
+.next { animation: next 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+.game { display: grid; height: 100dvh; grid-template: auto minmax(0, 1fr) minmax(0, 41dvh) / minmax(0, 1fr); grid-template-areas: 'top' 'view' 'panel'; }
+@media (min-width: 860px) { .game { grid-template: auto minmax(0, 1fr) / 376px minmax(0, 1fr); grid-template-areas: 'top top' 'panel view'; } }
