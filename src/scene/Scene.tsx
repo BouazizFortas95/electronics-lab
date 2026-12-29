@@ -3,10 +3,10 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { CameraControls, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Bench as BenchState, Slot, Term } from '../engine/types';
-import { freshEnv, partOf, PINS, RAILS, SLOTS, termsOf } from '../engine/bench';
+import { freshEnv, ownerOf, partOf, PINS, RAILS, SLOTS, termsOf } from '../engine/bench';
 import { Sim } from '../engine/sim';
 import { focus } from '../engine/goals';
-import { goalOf, live, useGame } from '../store/game';
+import { foundKinds, goalOf, live, useGame } from '../store/game';
 import { partName, termName } from '../i18n';
 import { B, C, geo, mat } from './kitlib';
 import { Bench, Board, Breadboard } from './Boards';
@@ -27,7 +27,7 @@ const point = (v: string) => { document.body.style.cursor = v; };
 function WireModel({ id, path, color, on }: { id: string; path: Path; color: string; on: boolean }) {
   const g = useMemo(() => new THREE.TubeGeometry(path, 40, 0.066, 8), [path]); useEffect(() => () => g.dispose(), [g]);
   const c = WIRE[color] ?? WIRE.white, ends = useMemo(() => [path.getPointAt(0), path.getPointAt(1)], [path]), demo = useGame((s) => s.screen !== 'game');
-  return <group onClick={demo ? undefined : (e: ThreeEvent<MouseEvent>) => { if (e.delta > 6 || useGame.getState().wire || useGame.getState().meter || e.intersections.some((i) => i.object.userData.wanted)) return; e.stopPropagation(); useGame.setState({ sel: id, tab: 'parts' }); }}>
+  return <group onClick={demo ? undefined : (e: ThreeEvent<MouseEvent>) => { if (e.delta > 6 || useGame.getState().wire || useGame.getState().meter || goalOf(useGame.getState().s)?.g === 'find' || e.intersections.some((i) => i.object.userData.wanted)) return; e.stopPropagation(); useGame.setState({ sel: id, tab: 'parts' }); }}>
     <mesh geometry={g} material={mat(c, { rough: 0.5, ...(on ? { emissive: '#e3b341', glow: 0.55 } : {}) })} castShadow />{ends.map((p, i) => <C key={i} a={0.095} h={0.34} p={[p.x, p.y + 0.17, p.z]} r={[0, 0, 0]} m={mat('#23282b', { rough: 0.5 })} seg={12} />)}
   </group>;
 }
@@ -108,15 +108,17 @@ function Track() {
 const above = (b: BenchState, id: string): V3 => { const p = partOf(b, id); if (!p) return [0, -9, 0]; const q = slotPos(p.slot); return typeof p.slot === 'number' ? [q[0] + P, q[1] + 1.25, q[2]] : [q[0], 2.35, q[2]]; };
 function Names({ b, hover, over: part }: { b: BenchState; hover: Term | null; over: string | null }) {
   const { lang, sel, s, wire, meter } = useGame(), goal = goalOf(s), hot = useMemo(() => focus(b, goal, wire), [b, goal, wire]);
-  const terms = [...new Set([...hot, ...(hover ? [hover] : []), ...(wire ? [wire] : []), ...(meter ? [meter.a, meter.b] : [])])].filter((t): t is Term => !!t && termsOf(b).includes(t));
-  const parts = [...new Set([...(sel && partOf(b, sel) ? [sel] : []), ...(part && partOf(b, part) ? [part] : []), ...b.parts.filter((p) => p.dead).map((p) => p.id)])];
+  // While a part is searched, everything that was not found yet shows a question mark instead of its name.
+  const secret = (id: string | null) => { const p = partOf(b, id); return goal?.g === 'find' && !!p && !foundKinds(s).includes(p.kind); };
+  const terms = [...new Set([...hot, ...(hover ? [hover] : []), ...(wire ? [wire] : []), ...(meter ? [meter.a, meter.b] : [])])].filter((t): t is Term => !!t && termsOf(b).includes(t) && !secret(ownerOf(t)));
+  const parts = [...new Set([...(sel && partOf(b, sel) ? [sel] : []), ...(part && partOf(b, part) ? [part] : []), ...b.parts.filter((p) => p.dead || goal?.g === 'find').map((p) => p.id)])];
   // Several legs of one part would cover each other, so only the leg itself is named there, and on small screens always.
   const short = (t: Term) => { const n = termName(lang, t), cut = lang === 'ar' ? '، ' : ', '; return t.includes('.') && (innerWidth < 640 || hot.filter((x) => x.split('.')[0] === t.split('.')[0]).length > 1) ? n.split(cut)[1] ?? n : n; };
   // From left to right, every second name hangs higher than its neighbour.
   const legs = hot.filter((t) => t.includes('.') && termsOf(b).includes(t)).sort((x, y) => zone(b, x).p[0] - zone(b, y).p[0]);
   const at = (t: Term): V3 => { const z = zone(b, t).p, twin = legs.indexOf(t) % 2 === 1; return RAILS.includes(t) ? [t === '+' ? -4.6 : 4.6, z[1] + 0.25, z[2]] : [z[0], z[1] + 0.5 + (twin ? 0.55 : 0), z[2] - (twin ? 0.5 : 0)]; };
   return <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-    {parts.map((id) => <div key={id} className="tag-at" ref={hang(id, above(b, id))}><span dir="auto" className="tag" data-on={sel === id} data-dead={!!partOf(b, id)?.dead}>{partName(lang, id)}</span></div>)}
+    {parts.map((id) => <div key={id} className="tag-at" ref={hang(id, above(b, id))}><span dir="auto" className="tag" data-on={sel === id} data-dead={!!partOf(b, id)?.dead} data-ask={secret(id)}>{secret(id) ? (lang === 'ar' ? '؟' : '?') : partName(lang, id)}</span></div>)}
     {terms.map((t) => <div key={t} className="tag-at" ref={hang(t, at(t))}><span dir="auto" className="tag" data-want={hot.includes(t) && wire !== t} data-on={wire === t}>{short(t)}</span></div>)}
   </div>;
 }
@@ -125,7 +127,7 @@ function World({ b, demo, hover, setHover, setPart }: { b: BenchState; demo: boo
   const { moving, sel, smoke } = useGame(), paths = useMemo(() => curves(b), [b]);
   return <>
     <Lights /><Bench /><Breadboard /><Board />
-    {b.parts.map((p) => <group key={p.id} position={slotPos(p.slot)} onClick={demo ? undefined : (e) => { const g = useGame.getState(); if (e.delta > 6 || g.wire || g.moving || g.meter) return; e.stopPropagation(); if (!(g.running && (p.kind === 'btn' || p.kind === 'knob'))) g.set({ sel: p.id, tab: 'parts' }); }} onPointerOver={demo ? undefined : (e) => { e.stopPropagation(); setPart(p.id); point('pointer'); }} onPointerOut={demo ? undefined : () => { setPart(null); point(''); }}><PartModel p={p} />{sel === p.id && typeof p.slot === 'number' && <B s={[1.5, 0.012, 0.9]} p={[P, 0.004, 0.02]} m={mat('#f2b705', { opacity: 0.5 })} noShadow />}</group>)}
+    {b.parts.map((p) => <group key={p.id} position={slotPos(p.slot)} onClick={demo ? undefined : (e) => { const g = useGame.getState(); if (e.delta > 6 || g.wire || g.moving || g.meter) return; e.stopPropagation(); if (goalOf(g.s)?.g === 'find') g.found(p.id); else if (!(g.running && (p.kind === 'btn' || p.kind === 'knob'))) g.set({ sel: p.id, tab: 'parts' }); }} onPointerOver={demo ? undefined : (e) => { e.stopPropagation(); setPart(p.id); point('pointer'); }} onPointerOut={demo ? undefined : () => { setPart(null); point(''); }}><PartModel p={p} />{sel === p.id && typeof p.slot === 'number' && <B s={[1.5, 0.012, 0.9]} p={[P, 0.004, 0.02]} m={mat('#f2b705', { opacity: 0.5 })} noShadow />}</group>)}
     {b.wires.map((w) => <WireModel key={w.id} id={w.id} path={paths.get(w.id)!} color={w.color} on={sel === w.id} />)}
     <Current paths={paths} />
     {!demo && <Spots b={b} hover={hover} setHover={setHover} />}

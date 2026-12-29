@@ -1,7 +1,8 @@
+import ladder from './ladder.en';
 type Triple = [string, string, string];
 interface Lesson { name: string; text: string; /** Title for program and "watch" steps. Wiring titles are made from the goal. */ say: Record<number, string>; why: string[] }
 const en = {
-  ui: {
+  ui: { ...ladder.ui,
     title: 'Electronics Lab', subtitle: 'Plug in parts, write a program from blocks, press Run and watch the current move. Safe low voltage only.',
     loading: 'Setting up the bench', webgl: 'This game needs WebGL 2. Turn on hardware acceleration or try another browser.', crash: 'Something went wrong. Your progress is saved.', reload: 'Reload',
     missions: 'Missions', faults: 'Repairs', exam: 'Exam', lab: 'Free lab', academy: 'Academy',
@@ -18,7 +19,7 @@ const en = {
     start: 'Once at the start', forever: 'Forever', addBlock: 'Add a block', otherwise: 'otherwise', up: 'Move up', down: 'Move down', erase: 'Delete', blocks: 'Blocks', sketch: 'Arduino code', sketchText: 'The same program, written for a real Arduino.', messages: 'Message window', noMessages: 'Nothing yet. A “Show” block writes here.', on: 'on', off: 'off', high: 'high (5 V)', low: 'low (0 V)', below: 'is below', above: 'is above', number: 'Number', box: 'Box x', readings: 'Readings', pins: 'Pins', restart: 'Start again', restartAsk: 'This puts the bench back to how it was at the beginning.', noWires: 'No wires yet. Click a hole on the bench, then another one.', noParts: 'Nothing here yet.',
     test: 'Test the repair', should: 'What it should do', submit: 'Hand in', submitAsk: 'Hand in the bench as it is now?', needs: 'What the customer needs', customer: 'The customer says', done: 'Mission complete', fixed: 'Repaired', graded: 'Exam result', again: 'Try again', next: 'Next', list: 'Back to the list', passed: 'passed', failed: 'failed',
     needsRow: 'Needs met', care: 'Careful work', speed: 'Speed', grade: 'Grade', par: 'Target time {t}', best: 'Best: {n}', labEmpty: 'Empty the bench', labExample: 'Load the traffic light', labAsk: 'This replaces everything on your bench.', replaceIt: 'Replace it',
-    reset: 'Erase my progress', resetAsk: 'This erases your stars, best grades and saved bench.', eraseAll: 'Erase', safety: 'Everything here runs on 5 volts from a USB socket. Never do experiments with mains electricity.',
+    reset: 'Erase my progress', resetAsk: 'This erases your stars, best grades, finished tiers and saved bench.', eraseAll: 'Erase', safety: 'Everything here runs on 5 volts from a USB socket. Never do experiments with mains electricity.',
     calc: 'Resistor calculator', calcText: 'Choose an LED and a resistor. The resistor takes the voltage that the LED does not need.', calcSum: '({v} V − {f} V) ÷ {r} Ω = {i} mA', calcDim: 'Very dim. Try a smaller resistor.', calcOk: 'Good. The LED shines and stays healthy.', calcBad: 'Too much. More than 30 mA destroys this LED.', calcHot: 'It shines, but above 20 mA it ages quickly.', bands: 'Coloured rings: {c}',
   },
   kind: { led: 'LED', res: 'Resistor', btn: 'Button', knob: 'Knob', ldr: 'Light sensor', temp: 'Temperature sensor', buzzer: 'Buzzer', servo: 'Servo', npn: 'Transistor', diode: 'Diode', motor: 'Motor' } as Record<string, string>,
@@ -28,17 +29,17 @@ const en = {
   ring: ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey', 'white', 'gold'],
   leg: { 'led.a': 'long leg (+)', 'led.k': 'short leg (−)', 'res.1': 'leg 1', 'res.2': 'leg 2', 'btn.1': 'leg 1', 'btn.2': 'leg 2', 'knob.1': 'left leg', 'knob.w': 'middle leg', 'knob.2': 'right leg', 'ldr.1': 'leg 1', 'ldr.2': 'leg 2', 'temp.v': 'power leg (+)', 'temp.out': 'signal leg', 'temp.g': 'ground leg (−)', 'buzzer.p': 'plus leg', 'buzzer.n': 'minus leg', 'servo.v': 'red wire (+)', 'servo.g': 'brown wire (−)', 'servo.s': 'orange wire (signal)', 'npn.e': 'emitter', 'npn.b': 'base', 'npn.c': 'collector', 'diode.a': 'plain end', 'diode.k': 'striped end', 'motor.1': 'red lead', 'motor.2': 'black lead' } as Record<string, string>,
   term: { leg: '{part}, {leg}', pin: 'pin {n}', plus: 'the + rail', minus: 'the − rail' },
-  goal: { part: 'Add {thing}.', join: 'Connect {a} to {b}.', between: 'Put {part} between {a} and {b}.' },
+  goal: { part: 'Add {thing}.', join: 'Connect {a} to {b}.', between: 'Put {part} between {a} and {b}.', find: ladder.find },
   block: {
     set: 'Turn {pin} {state}', pwm: 'Set the power of {pin} to {val} %', servo: 'Turn the servo on {pin} to {val} degrees', wait: 'Wait {ms} ms', if: 'If {cond}', repeat: 'Repeat {n} times', xset: 'Put {val} into box x', xadd: 'Add {val} to box x', print: 'Show {val}', pullup: 'Switch on the pull-up of {pin}',
     raw: '{pin} reading', pct: '{pin} in percent', deg: 'temperature on {pin}', cpin: '{pin} is {level}', ccmp: '{a} {op} {b}',
   },
   pal: { set: 'Turn a pin on or off', pwm: 'Set the power of a pin', servo: 'Turn a servo', wait: 'Wait', if: 'If … otherwise', repeat: 'Repeat', xset: 'Put into box x', xadd: 'Add to box x', print: 'Show in the message window', pullup: 'Switch on a pull-up' } as Record<string, string>,
-  err: {
+  err: { notThis: ladder.notThis, given: ladder.given,
     oneOnly: 'There is only one place for this part, and it is taken.', full: 'The breadboard is full. Remove a part first.', slotUsed: 'Another part is already there.', gone: 'That part is no longer on the bench.', sameHole: 'Both ends are in the same hole. Choose another place for the second end.',
     already: 'A wire already joins {a} and {b}.', pinUsed: 'The socket {a} holds only one wire. Use a free hole that is already joined to it, for example on a rail or beside the leg it leads to.', noHole: 'No free hole is left beside {a}.', stuck: 'There is nothing to show for this step. Undo your last change and try again.',
   } as Record<string, string>,
-  okay: { placed: '{part} added', moved: '{part} moved', flipped: '{part} turned round', changed: '{part} changed', replaced: '{part} replaced', removed: '{part} removed', wired: 'Connected', unwired: 'Wire removed', saved: 'Program saved' } as Record<string, string>,
+  okay: { found: ladder.found, placed: '{part} added', moved: '{part} moved', flipped: '{part} turned round', changed: '{part} changed', replaced: '{part} replaced', removed: '{part} removed', wired: 'Connected', unwired: 'Wire removed', saved: 'Program saved' } as Record<string, string>,
   event: {
     amps: ['{part} is destroyed', '{ma} mA went through it, and it can take 30 at most. Put a 220 Ω resistor in line with it, then replace it.'],
     reversed: ['{part} is destroyed', 'Plus and minus were swapped, so it overheated. Correct the wires, then replace it.'],
@@ -86,6 +87,7 @@ const en = {
     once: { name: 'The fan that ran once', say: 'It ran once. When it stopped, that was the end, and it never started again.', hints: ['Something is destroyed. Select the parts one after the other.', 'A new transistor would die in the same way. What catches the voltage of the motor when it is switched off?'], cause: 'The diode across the motor was missing. When the motor stopped, its coil drove the voltage up and destroyed the transistor.' },
   } as Record<string, { name: string; say: string; hints: string[]; cause: string }>,
   exam: { bell: { name: 'Doorbell', text: 'A button, a buzzer and a light.' }, bedside: { name: 'Bedside lamp', text: 'It comes on in the dark, and a knob sets how bright it is.' }, greenhouse: { name: 'Greenhouse', text: 'A fan and two lights watch the temperature.' } } as Record<string, { name: string; text: string }>,
+  tiers: ladder.tiers, ask: ladder.ask, rung: ladder.rung, cards: ladder.cards,
   topics: [
     ['Voltage, current, resistance', 'Voltage pushes, current flows, resistance holds back. Current is voltage divided by resistance: 5 volts across 1000 Ω give 0.005 ampere, or 5 mA.', 'Voltage is always measured between two points. Current always flows through something.'],
     ['Closed loop', 'Current needs a way out of 5V and a way back into GND. If the loop is open anywhere, nothing flows in all of it.', 'If nothing works, first look for the missing way back to GND.'],

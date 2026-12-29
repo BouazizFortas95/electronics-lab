@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useGame, type Mode } from '../store/game';
 import { BRIEFS, FAULTS, MISSIONS, showcase } from '../engine/content';
+import { finishedTiers, TIERS } from '../engine/tiers';
 import { clock, Icon, LangSwitch, Modal, SoundSwitch, Stars, useT } from './common';
 
 const Scene = lazy(() => document.fonts.load('600 24px "Rubik Variable"').catch(() => undefined).then(() => import('../scene/Scene')));
@@ -12,9 +13,10 @@ const Pad = ({ x, y, full, next }: { x: number; y: number; full: boolean; next?:
 </g>;
 
 export function Home() {
-  const T = useT(), { go, start, best, reset, ready } = useGame(), [ask, setAsk] = useState(false), [bench] = useState(showcase);
+  const T = useT(), { go, start, best, tiersDone, reset, ready } = useGame(), climbed = finishedTiers(tiersDone, best).length, [ask, setAsk] = useState(false), [bench] = useState(showcase);
   const count = (m: Mode) => Object.keys(best).filter((k) => k.startsWith(m + ':')).length, next = MISSIONS.findIndex((m) => !(`mission:${m.id}` in best));
   const rows: { name: string; text: string; note: string; run: () => void }[] = [
+    { name: T.ui.tiers, text: T.ui.tiersText, note: climbed ? `${climbed} / ${TIERS.length}` : '', run: () => go('tiers') },
     { name: T.ui.faults, text: T.ui.faultsText, note: count('fault') ? `${count('fault')} / ${FAULTS.length}` : '', run: () => go('list', 'fault') },
     { name: T.ui.exam, text: T.ui.examText, note: count('exam') ? `${count('exam')} / ${BRIEFS.length}` : '', run: () => go('list', 'exam') },
     { name: T.ui.lab, text: T.ui.labText, note: '', run: () => start('lab') },
@@ -23,17 +25,17 @@ export function Home() {
   return <main className="grid min-h-dvh grid-rows-[36dvh_auto] lg:h-dvh lg:grid-cols-[minmax(420px,500px)_1fr] lg:grid-rows-1">
     <div className="on-mask order-2 flex flex-col bg-mask px-6 py-5 text-silk sm:px-9 lg:order-1 lg:overflow-y-auto">
       <div className="flex items-center justify-between"><LangSwitch mask /><SoundSwitch /></div>
-      <div className="my-auto py-6">
+      <div className="my-auto py-4">
         <h1 className="text-[2.900rem] leading-[1.050] font-bold tracking-tight rtl:tracking-normal">{T.ui.title}</h1>
         <p className="mt-3 max-w-[42ch] text-[15px] leading-relaxed text-[#cfe3d9]">{T.ui.subtitle}</p>
-        <button className="mt-6 block w-full rounded-md bg-under px-5 pt-4 pb-3 text-start transition-colors hover:bg-[#06321f]" onClick={() => go('list', 'mission')}>
+        <button className="mt-5 block w-full rounded-md bg-under px-5 pt-4 pb-3 text-start transition-colors hover:bg-[#06321f]" onClick={() => go('list', 'mission')}>
           <span className="flex items-center gap-4"><span className="flex-1"><span className="block text-xl font-semibold text-pad">{T.ui.missions}</span><span className="block text-sm text-[#cfe3d9]">{T.ui.missionsText}</span></span><Icon n="arrow" className="size-6 text-pad" /></span>
           <svg viewBox="0 0 412 44" className="mt-2 w-full rtl:-scale-x-100" aria-hidden><path d="M20 22H392" stroke="#1d7d5d" strokeWidth={6} />{MISSIONS.map((m, i) => <Pad key={m.id} x={22 + i * 40.8} y={22} full={`mission:${m.id}` in best} next={i === next} />)}</svg>
         </button>
-        <ul className="mt-2 divide-y divide-trace">{rows.map((r) => <li key={r.name}><button className="flex w-full items-center gap-4 rounded px-5 py-3 text-start transition-colors hover:bg-under" onClick={r.run}><span className="flex-1"><span className="block font-semibold">{r.name}</span><span className="block text-sm text-[#cfe3d9]">{r.text}</span></span><span className="text-sm tabular-nums">{r.note}</span><Icon n="arrow" className="size-4.5 text-[#a9cdbd]" /></button></li>)}</ul>
-        <p className="mt-5 max-w-[52ch] text-[13px] leading-relaxed text-[#cfe3d9]">{T.ui.safety}</p>
+        <ul className="mt-2 divide-y divide-trace">{rows.map((r) => <li key={r.name}><button className="flex w-full items-center gap-4 rounded px-5 py-2.5 text-start transition-colors hover:bg-under" onClick={r.run}><span className="flex-1"><span className="block font-semibold">{r.name}</span><span className="block text-sm text-[#cfe3d9]">{r.text}</span></span><span className="text-sm tabular-nums">{r.note}</span><Icon n="arrow" className="size-4.5 text-[#a9cdbd]" /></button></li>)}</ul>
+        <p className="mt-4 max-w-[52ch] text-[13px] leading-relaxed text-[#cfe3d9]">{T.ui.safety}</p>
       </div>
-      {Object.keys(best).length > 0 && <button className="self-start text-sm text-[#cfe3d9] underline underline-offset-4 hover:text-silk" onClick={() => setAsk(true)}>{T.ui.reset}</button>}
+      {Object.keys(best).length + tiersDone.length > 0 && <button className="self-start text-sm text-[#cfe3d9] underline underline-offset-4 hover:text-silk" onClick={() => setAsk(true)}>{T.ui.reset}</button>}
     </div>
     <div className="relative isolate order-1 min-h-0 bg-[#d9c4a0] lg:order-2" aria-hidden dir="ltr"><Suspense fallback={null}><div className="absolute inset-0"><Scene bench={bench} demo /></div></Suspense>{!ready && <span className="absolute inset-0 m-auto size-8 animate-spin rounded-full border-4 border-white/60 border-t-mask" />}</div>
     {ask && <Modal title={T.ui.reset} onClose={() => setAsk(false)}><p className="text-mute">{T.ui.resetAsk}</p><div className="mt-5 flex justify-end gap-2"><button className="btn" onClick={() => setAsk(false)}>{T.ui.cancel}</button><button className="btn-main !bg-bad" onClick={() => { reset(); setAsk(false); }}>{T.ui.eraseAll}</button></div></Modal>}

@@ -23,7 +23,12 @@ export type Goal =
   | { g: 'join'; a: Term; b: Term }
   | { g: 'between'; id: string; a: Term; b: Term }
   | { g: 'prog'; prog: Prog; check: Check }
-  | { g: 'see'; facts: Fact[] };
+  | { g: 'see'; facts: Fact[] }
+  /** Pressing the right part on the bench, and answering a question. Both belong to the lower tiers. */
+  | { g: 'find'; kind: Kind }
+  | { g: 'ask'; q: string };
+/** A step may bring an introduction card with it. */
+export type Step = Goal & { card?: string };
 
 const pick = (b: Bench, s: Sel): Part[] => { const [k, c] = s.split(':'); return b.parts.filter((p) => p.id === s || (p.kind === k && (!c || p.color === c))); };
 export function holds(sim: Sim, f: Fact): boolean {
@@ -92,24 +97,24 @@ export function met(b: Bench, g: Goal): boolean {
     case 'join': return same(nets(b), g.a, g.b);
     case 'between': { const p = partOf(b, g.id); if (!p) return false; const n = nets(b), [x, y] = legsOf(p); return (same(n, x, g.a) && same(n, y, g.b)) || (same(n, x, g.b) && same(n, y, g.a)); }
     case 'prog': return play(b, g.check).ok;
-    case 'see': return false; // Only the running board can meet this one.
+    case 'see': case 'find': case 'ask': return false; // Only the running board or the player can meet these.
   }
 }
 /**
- * The step the player is on. Undoing wiring brings its step back. `see` steps stay done, and so do programs that
+ * The step the player is on. Undoing wiring brings its step back. `see`, `find` and `ask` steps stay done, and so do programs that
  * a later step has replaced. The last program must keep working, otherwise the lesson could not be finished.
  * Whoever writes a later program straight away skips the simpler ones before it.
  */
 export function advance(b: Bench, steps: Goal[], step: number, seen: boolean): number {
-  const wiring = (g: Goal) => g.g !== 'see' && g.g !== 'prog';
+  const wiring = (g: Goal) => g.g === 'part' || g.g === 'join' || g.g === 'between', event = (g?: Goal) => g?.g === 'see' || g?.g === 'find' || g?.g === 'ask';
   const loose = steps.findIndex((g, i) => i < step && wiring(g) && !met(b, g)); if (loose >= 0) return loose;
-  if (seen && steps[step]?.g === 'see') step++;
-  const ahead = steps.findLastIndex((g, i) => i > step && g.g === 'prog' && steps.slice(step, i).every((x) => !wiring(x) || met(b, x)) && met(b, g));
+  if (seen && event(steps[step])) step++;
+  const ahead = steps.findLastIndex((g, i) => i > step && g.g === 'prog' && steps.slice(step, i).every((x) => x.g !== 'find' && x.g !== 'ask' && (!wiring(x) || met(b, x))) && met(b, g));
   if (ahead >= 0) step = ahead + 1;
   // While the player rewrites the program, the old one no longer has to work.
   const last = steps[step]?.g === 'prog' ? -1 : steps.findLastIndex((g, i) => i < step && g.g === 'prog');
   if (last >= 0 && last !== ahead && !met(b, steps[last])) return last;
-  while (step < steps.length && steps[step].g !== 'see' && met(b, steps[step])) step++;
+  while (step < steps.length && !event(steps[step]) && met(b, steps[step])) step++;
   return step;
 }
 
@@ -158,7 +163,7 @@ export function solveStep(b0: Bench, goals: Goal[], step: number, start: Bench):
 /** Builds everything a list of goals asks for. */
 export function reach(start: Bench, goals: Goal[]): Bench {
   let b = start;
-  goals.forEach((g, i) => { for (const a of solveStep(b, goals, i, start)) { const r = apply(b, a); if (!r.ok) throw new Error(`${JSON.stringify(a)}: ${r.code}`); b = r.bench; } if (g.g !== 'see' && !met(b, g)) throw new Error(`step ${i} not met: ${JSON.stringify(g).slice(0, 160)}`); });
+  goals.forEach((g, i) => { for (const a of solveStep(b, goals, i, start)) { const r = apply(b, a); if (!r.ok) throw new Error(`${JSON.stringify(a)}: ${r.code}`); b = r.bench; } if ((g.g === 'part' || g.g === 'join' || g.g === 'between' || g.g === 'prog') && !met(b, g)) throw new Error(`step ${i} not met: ${JSON.stringify(g).slice(0, 160)}`); });
   return b;
 }
 /** The places a goal still needs, for the highlight on the bench. `from` is where the wire in the player's hand starts. */

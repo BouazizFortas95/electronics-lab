@@ -30,7 +30,7 @@ export const ohms = (lang: Lang, n: number) => iso(lang, ohmText(n));
 /** A part with the value that tells it from others of its kind. */
 export const detail = (lang: Lang, p: Part) => (p.ohms ? ohms(lang, p.ohms) : p.color ? dicts[lang].color[p.color] : '');
 /** Engine results carry raw ids. They are named just before display. */
-export const named = (lang: Lang, p: Params): Params => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === 'part' ? partName(lang, String(v)) : k === 'a' || k === 'b' || k === 'pin' ? termName(lang, String(v)) : k === 'kind' ? dicts[lang].kind[String(v)] : v]));
+export const named = (lang: Lang, p: Params): Params => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === 'part' ? partName(lang, String(v)) : k === 'a' || k === 'b' || k === 'pin' ? termName(lang, String(v)) : k === 'kind' ? dicts[lang].kind[String(v)] : k === 'role' ? dicts[lang].role[String(v)] : v]));
 
 export function goalText(lang: Lang, g: Goal): string {
   const T = dicts[lang].goal;
@@ -38,8 +38,12 @@ export function goalText(lang: Lang, g: Goal): string {
     case 'part': return fill(T.part, { thing: thing(lang, g.kind, g) });
     case 'join': return say(lang, T.join, { a: termName(lang, g.a), b: termName(lang, g.b) });
     case 'between': return say(lang, T.between, { part: partName(lang, g.id), a: termName(lang, g.a), b: termName(lang, g.b) });
+    case 'find': return say(lang, T.find, { kind: dicts[lang].kind[g.kind] });
+    case 'ask': return dicts[lang].ask[g.q].q;
     default: return '';
   }
 }
-/** Title of a mission step: made from the goal, or written by hand for programs and things to watch. */
-export const stepText = (lang: Lang, mission: string, i: number, g: Goal) => goalText(lang, g) || dicts[lang].mission[mission].say[i];
+/** The words of a course: a guided tier or a mission. */
+export const lessonOf = (lang: Lang, c: { mode: string; ref: string }) => (c.mode === 'tier' ? dicts[lang].tiers[Number(c.ref)] : dicts[lang].mission[c.ref]);
+/** Title of a step: made from the goal, or written by hand for programs and things to watch. */
+export const stepText = (lang: Lang, course: { mode: string; ref: string }, i: number, g: Goal) => goalText(lang, g) || lessonOf(lang, course).say[i];

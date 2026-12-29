@@ -8,6 +8,7 @@ export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padS
 const PATHS = {
   back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6L6 18', more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', sound: 'M4 9v6h4l5 4V5L8 9H4M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12', mute: 'M4 9v6h4l5 4V5L8 9H4M17 9l5 6M22 9l-5 6', check: 'M5 12.5l4.500 4.500L19 7.500', arrow: 'M5 12h14M13 6l6 6-6 6', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', grid: 'M4 4h16v16H4zM4 9.500h16M4 15h16M9.500 4v16M15 4v16', warn: 'M12 4l9.500 16h-19zM12 10v4.500M12 17.300v.01',
   play: 'M8 5.500v13l10.500-6.500z', stop: 'M7 7h10v10H7z', undo: 'M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', flow: 'M3 12h.01M9 12h.01M15 12h.01M18 8l4 4-4 4',
+  info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v5.500M12 7.600v.01',
   meter: 'M4 4h16v16H4zM7.500 14a4.500 4.500 0 0 1 9 0M12 14l2.500-3.500M8 17h.01M16 17h.01', board: 'M4 6h16v12H4zM8 10h5v4H8zM16 10v4', bread: 'M4 6h16v12H4zM8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01', all: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   // Parts, drawn as the symbols of a circuit diagram
   led: 'M2 13h5M7 8v10l9-5zM16 8v10M16 13h6M13.500 5.500L16 3M17.500 6.500L20 4', res: 'M1.500 12h3l1.500-4.500 3 9 3-9 3 9 3-9 1.500 4.500h3', btn: 'M2 15h5M17 15h5M7 15h.01M17 15h.01M6 10h12M12 10V5', knob: 'M1.500 16h3l1.500-3 3 6 3-6 3 6 3-6 1.500 3h3M12 3v7M9.500 7.500L12 10l2.500-2.500',

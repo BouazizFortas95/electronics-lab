@@ -16,7 +16,7 @@ describe('translations', () => {
   it('cover every mission step, repair, exam and test', () => {
     for (const l of ['en', 'ar'] as const) {
       const D = dicts[l];
-      for (const m of MISSIONS) { expect(D.mission[m.id].why.length, m.id).toBe(m.steps.length); m.steps.forEach((g, i) => { expect(stepText(l, m.id, i, g), `${m.id} ${i}`).toBeTruthy(); expect(stepText(l, m.id, i, g)).not.toMatch(/[{}]|undefined/); expect(!!D.mission[m.id].say[i], `${m.id} ${i}`).toBe(g.g === 'prog' || g.g === 'see'); }); }
+      for (const m of MISSIONS) { expect(D.mission[m.id].why.length, m.id).toBe(m.steps.length); m.steps.forEach((g, i) => { expect(stepText(l, { mode: 'mission', ref: m.id }, i, g), `${m.id} ${i}`).toBeTruthy(); expect(stepText(l, { mode: 'mission', ref: m.id }, i, g)).not.toMatch(/[{}]|undefined/); expect(!!D.mission[m.id].say[i], `${m.id} ${i}`).toBe(g.g === 'prog' || g.g === 'see'); }); }
       for (const f of FAULTS) expect(D.fault[f.id].hints.length, f.id).toBe(2);
       for (const c of [...FAULTS, ...BRIEFS].flatMap((x) => x.checks)) expect(D.check[c.id], c.id).toBeTruthy();
       for (const b of BRIEFS) expect(D.exam[b.id]).toBeTruthy();

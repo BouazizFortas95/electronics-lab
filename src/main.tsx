@@ -10,6 +10,7 @@ import { Home, List } from './ui/Menus';
 // The printing on the boards is drawn with this font, so the 3D code waits for it.
 const font = document.fonts.load('600 24px "Rubik Variable"').catch(() => undefined);
 const Game = lazy(() => font.then(() => import('./ui/Game')));
+const Tiers = lazy(() => import('./ui/Tiers'));
 const Academy = lazy(() => import('./ui/Academy'));
 const hasWebGL = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 
@@ -28,7 +29,7 @@ function App() {
   // Screens share one page, so without this a new one would open as far down as the last one was scrolled.
   useLayoutEffect(() => { scrollTo(0, 0); }, [screen]);
   if (!gl) return <Crash text={T.ui.webgl} />;
-  return <Guard fallback={<Crash text={T.ui.crash} />}><Suspense fallback={<Loading />}>{screen === 'home' && <Home />}{screen === 'list' && <List />}{screen === 'game' && <Game />}{screen === 'academy' && <Academy />}</Suspense></Guard>;
+  return <Guard fallback={<Crash text={T.ui.crash} />}><Suspense fallback={<Loading />}>{screen === 'home' && <Home />}{screen === 'list' && <List />}{screen === 'game' && <Game />}{screen === 'academy' && <Academy />}{screen === 'tiers' && <Tiers />}</Suspense></Guard>;
 }
 // Hot reload runs this file again, so the root is kept on the element.
 const el = document.getElementById('root') as HTMLElement & { root?: Root };

@@ -8,14 +8,15 @@ export const set = (pin: string, on: boolean): Block => ({ b: 'set', pin, on }),
 export const wait = (ms: number): Block => ({ b: 'wait', ms }), pwm = (pin: string, val: Val): Block => ({ b: 'pwm', pin, val }), turn = (pin: string, n: number): Block => ({ b: 'servo', pin, val: num(n) }), print = (val: Val): Block => ({ b: 'print', val });
 export const when = (cond: Cond, then: Block[], other: Block[] = []): Block => ({ b: 'if', cond, then, else: other });
 export const pin = (p: string, is: boolean): Cond => ({ c: 'pin', pin: p, is }), over = (a: Val, n: number): Cond => ({ c: 'cmp', a, op: '>', b: num(n) }), under = (a: Val, n: number): Cond => ({ c: 'cmp', a, op: '<', b: num(n) });
-const loop = (...l: Block[]): Prog => ({ start: [], loop: l });
+export const loop = (...l: Block[]): Prog => ({ start: [], loop: l });
 
-const lit = (of: string): Fact => ({ f: 'lit', of }), dark = (of: string): Fact => ({ f: 'dark', of }), bright = (of: string, min: number, max: number): Fact => ({ f: 'bright', of, min, max }), angle = (min: number, max: number): Fact => ({ f: 'angle', of: 'servo', min, max });
-const SOUND: Fact = { f: 'sound' }, SILENT: Fact = { f: 'silent' }, PRESSED: Fact = { f: 'pressed' };
+export const lit = (of: string): Fact => ({ f: 'lit', of }), dark = (of: string): Fact => ({ f: 'dark', of }), bright = (of: string, min: number, max: number): Fact => ({ f: 'bright', of, min, max }), angle = (min: number, max: number): Fact => ({ f: 'angle', of: 'servo', min, max });
+const SOUND: Fact = { f: 'sound' }, SILENT: Fact = { f: 'silent' };
+export const PRESSED: Fact = { f: 'pressed' };
 const check = (id: string, ...stages: Check['stages']): Check => ({ id, stages });
 
 /* ---------- the tests a finished circuit has to pass ---------- */
-const BLINK: Fact = { f: 'blink', of: 'led', min: 850, max: 1200 }, CYCLE: Fact = { f: 'order', of: ['led:red', 'led:green', 'led:yellow'] };
+export const BLINK: Fact = { f: 'blink', of: 'led', min: 850, max: 1200 }, CYCLE: Fact = { f: 'order', of: ['led:red', 'led:green', 'led:yellow'] };
 export const CHECKS = {
   steady: check('steady', { ms: 700, want: [lit('led')] }),
   blink: check('blink', { ms: 4200, want: [BLINK] }),
@@ -47,11 +48,11 @@ export const CHECKS = {
 
 /* ---------- missions ---------- */
 export interface Mission { id: string; par: number; start: () => Bench; steps: Goal[] }
-const doing = (b: Bench, acts: Action[]) => acts.reduce((x, a) => { const r = apply(x, a); if (!r.ok) throw new Error(`${JSON.stringify(a)}: ${r.code}`); return r.bench; }, b);
-const part = (id: string, o: { ohms?: number; color?: 'red' | 'yellow' | 'green' | 'blue' } = {}): Goal => ({ g: 'part', id, kind: id.replace(/\d+$/, '') as never, ...o });
-const join = (a: string, b: string): Goal => ({ g: 'join', a, b }), between = (id: string, a: string, b: string): Goal => ({ g: 'between', id, a, b }), see = (...facts: Fact[]): Goal => ({ g: 'see', facts }), prog = (p: Prog, c: Check): Goal => ({ g: 'prog', prog: p, check: c });
-const POWER = [join('5V', '+'), join('GND', '-')], LED3 = [part('led1'), part('res1', { ohms: 220 }), between('res1', 'D3', 'led1.a'), join('led1.k', '-')];
-const with_ = (...g: Goal[]) => () => reach(emptyBench(), g);
+export const doing = (b: Bench, acts: Action[]) => acts.reduce((x, a) => { const r = apply(x, a); if (!r.ok) throw new Error(`${JSON.stringify(a)}: ${r.code}`); return r.bench; }, b);
+export const part = (id: string, o: { ohms?: number; color?: 'red' | 'yellow' | 'green' | 'blue' } = {}): Goal => ({ g: 'part', id, kind: id.replace(/\d+$/, '') as never, ...o });
+export const join = (a: string, b: string): Goal => ({ g: 'join', a, b }), between = (id: string, a: string, b: string): Goal => ({ g: 'between', id, a, b }), see = (...facts: Fact[]): Goal => ({ g: 'see', facts }), prog = (p: Prog, c: Check): Goal => ({ g: 'prog', prog: p, check: c });
+export const POWER = [join('5V', '+'), join('GND', '-')], LED3 = [part('led1'), part('res1', { ohms: 220 }), between('res1', 'D3', 'led1.a'), join('led1.k', '-')];
+export const with_ = (...g: Goal[]) => () => reach(emptyBench(), g);
 
 export const MISSIONS: Mission[] = [
   { id: 'light', par: 90, start: emptyBench, steps: [part('led1', { color: 'red' }), part('res1', { ohms: 220 }), between('res1', '5V', 'led1.a'), join('led1.k', 'GND'), see(lit('led1'))] },
@@ -75,7 +76,7 @@ const wireOf = (b: Bench, x: string, y: string) => b.wires.find((w) => (w.a === 
 export interface Fault { id: string; stars: 1 | 2 | 3; par: number; make: () => Bench; checks: Check[]; /** One way to repair it, used by the tests. */ cure: (b: Bench) => Action[] }
 const C = CHECKS;
 const heat = (v: Val, p = 'D8') => loop(when(over(v, 30), [on(p)], [off(p)])), light = (op: '<' | '>') => loop(when({ c: 'cmp', a: raw('A0'), op, b: num(400) }, [on('D3')], [off('D3')]));
-const lights = (yellow: number) => loop(on('D4'), wait(2000), off('D4'), on('D6'), wait(2000), off('D6'), on('D5'), ...(yellow ? [wait(yellow)] : []), off('D5'));
+export const lights = (yellow: number) => loop(on('D4'), wait(2000), off('D4'), on('D6'), wait(2000), off('D6'), on('D5'), ...(yellow ? [wait(yellow)] : []), off('D5'));
 export const FAULTS: Fault[] = [
   { id: 'never', stars: 1, par: 90, checks: [C.blink], make: () => doing(done('blink'), [{ t: 'flip', id: 'led1' }]), cure: () => [{ t: 'flip', id: 'led1' }] },
   { id: 'weak', stars: 1, par: 90, checks: [C.pressBright, C.letGoDark], make: () => doing(done('button'), [{ t: 'value', id: 'res1', ohms: 10000 }]), cure: () => [{ t: 'value', id: 'res1', ohms: 220 }] },
